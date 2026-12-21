@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d5efc">
+  <title>보드를 찾을 수 없어요 — 실시간 협업 보드</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/board.css') }}">
+</head>
+<body class="page-list">
+<div class="bl-shell">
+  <div class="notfound-card card-panel">
+    <div class="notfound-emoji">🔍</div>
+    <h1>보드를 찾을 수 없어요</h1>
+    <p>주소가 잘못되었거나 삭제된 보드예요.<br>무료 서버가 재시작되면 보드가 초기화될 수 있어요.</p>
+    <a class="btn primary big" href="/board">📋 보드 목록으로</a>
+  </div>
+</div>
+</body>
+</html>

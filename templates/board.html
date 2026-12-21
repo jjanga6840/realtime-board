@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d5efc">
+  <title>📋 실시간 협업 보드</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/board.css') }}">
+</head>
+<body class="page-board" data-theme="sunrise">
+<div id="app" class="bd-app">
+  <header class="bd-header" id="boardHeader">
+    <div class="bd-header-main">
+      <a class="bd-home" href="/board" title="보드 목록으로" aria-label="보드 목록으로">📋</a>
+      <div class="bd-title-wrap">
+        <h1 id="boardTitle">보드</h1>
+        <p id="boardDesc" class="bd-desc hidden"></p>
+      </div>
+      <div class="bd-status-badges">
+        <span class="badge lock hidden" id="lockBadge">🔒 작성 잠금</span>
+        <span class="badge approval hidden" id="approvalBadge">✅ 승인 모드</span>
+      </div>
+      <div class="bd-actions">
+        <span class="pill online" id="onlinePill" title="지금 함께 보고 있는 사람">👀 <b id="onlineCount">1</b></span>
+        <button class="btn primary header-add" id="btnAdd" type="button">✍️ <span class="lbl">글 남기기</span></button>
+        <button class="btn header-btn" id="btnQr" type="button" title="참여 QR 크게 보기">📱 <span class="lbl">QR 크게 보기</span></button>
+        <button class="btn header-btn" id="btnFullscreen" type="button" title="전체화면으로 발표하기">⛶ <span class="lbl">전체화면</span></button>
+        <button class="btn header-btn host-btn" id="btnHostMode" type="button" title="호스트 PIN으로 관리">🔐 <span class="lbl">호스트 모드</span></button>
+      </div>
+    </div>
+    <div class="bd-hostbar hidden" id="hostBar">
+      <div class="hostbar-group">
+        <span class="hostbar-label">레이아웃</span>
+        <div class="seg" id="layoutSeg" role="group" aria-label="레이아웃 변경"></div>
+      </div>
+      <div class="hostbar-group hostbar-buttons">
+        <button class="btn tiny" id="btnLock" type="button">🔒 작성 잠금</button>
+        <button class="btn tiny" id="btnApproval" type="button">✅ 승인 모드</button>
+        <button class="btn tiny" id="btnSettings" type="button">⚙️ 보드 설정</button>
+        <button class="btn tiny" id="btnExportCsv" type="button">⬇️ CSV</button>
+        <button class="btn tiny" id="btnExportJson" type="button">⬇️ JSON</button>
+        <button class="btn tiny danger" id="btnClear" type="button">🧹 전체 삭제</button>
+        <button class="btn tiny ghost" id="btnHostExit" type="button">호스트 종료</button>
+      </div>
+      <div class="hostbar-note">🔓 <b>호스트 모드</b> · 카드의 📌 고정 · ✏️ 수정 · 🗑 삭제 버튼이 보여요</div>
+    </div>
+  </header>
+
+  <main class="bd-main">
+    <div id="reconnectBar" class="reconnect-bar hidden">📡 연결이 끊겼어요. 다시 연결하는 중…</div>
+    <div id="pendingWrap" class="pending-wrap hidden">
+      <div class="pending-head">⏳ 승인 대기 <b id="pendingCount">0</b>개 <span>승인하면 모든 참여자에게 공개돼요</span></div>
+      <div id="pendingList" class="pending-list"></div>
+    </div>
+    <div id="postsRoot" class="posts-root layout-wall"></div>
+    <div id="emptyState" class="bd-empty hidden">
+      <div class="bd-empty-emoji">📝</div>
+      <h2>아직 붙인 글이 없어요</h2>
+      <p>첫 번째 스티키노트를 남겨 보세요!</p>
+      <button class="btn primary big" id="emptyAddBtn" type="button">＋ 글 남기기</button>
+    </div>
+  </main>
+
+  <button class="fab" id="fabAdd" type="button" aria-label="새 글 남기기">＋</button>
+
+  <!-- 작성 / 수정 모달 -->
+  <div id="composerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+    <div class="modal-card composer-card">
+      <div class="composer-head">
+        <h2 id="composerTitle">새 글 남기기</h2>
+        <button class="icon-btn" id="composerClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <label class="sr-only" for="composerText">내용</label>
+      <textarea id="composerText" class="composer-text" maxlength="500" rows="5" placeholder="하고 싶은 이야기나 아이디어를 적어 주세요"></textarea>
+      <div class="composer-row">
+        <div class="counter"><b id="composerCount">0</b> / <span id="composerMax">500</span></div>
+        <div class="color-row" id="colorRow" role="radiogroup" aria-label="카드 색"></div>
+      </div>
+      <div class="composer-opts">
+        <div class="field inline hidden" id="sectionField">
+          <label for="composerSection">섹션</label>
+          <select id="composerSection"></select>
+        </div>
+        <div class="field inline">
+          <label for="composerName">이름</label>
+          <input id="composerName" type="text" maxlength="20" placeholder="익명" autocomplete="off">
+        </div>
+      </div>
+      <div class="photo-area" id="photoArea">
+        <button class="btn ghost photo-pick" id="photoPick" type="button">📷 사진 추가</button>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+        <span class="photo-hint" id="photoHint">자동으로 줄여서 올려요 (최대 1.5MB)</span>
+      </div>
+      <div class="photo-preview hidden" id="photoPreview">
+        <img id="photoPreviewImg" alt="첨부 사진 미리보기">
+        <div class="photo-preview-info">
+          <span id="photoPreviewInfo"></span>
+          <button class="btn tiny danger" id="photoRemove" type="button">✕ 빼기</button>
+        </div>
+      </div>
+      <div class="form-error hidden" id="composerError" role="alert"></div>
+      <div class="composer-foot">
+        <button class="btn ghost" id="composerCancel" type="button">취소</button>
+        <button class="btn primary big" id="composerSubmit" type="button">올리기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR 모달 -->
+  <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="참여 QR 코드 크게 보기">
+    <div class="modal-card qr-card">
+      <button class="icon-btn qr-close" id="qrClose" type="button" aria-label="닫기">✕</button>
+      <div class="qr-kicker">📱 카메라로 스캔하면 바로 참여!</div>
+      <div class="qr-big"><img id="qrImg" alt="보드 참여 QR 코드"></div>
+      <div class="qr-url" id="qrUrl"></div>
+      <div class="qr-actions">
+        <button class="btn primary" id="qrCopy" type="button">🔗 링크 복사</button>
+        <a class="btn ghost" id="qrOpen" href="#" target="_blank" rel="noopener">↗ 새 창에서 열기</a>
+      </div>
+      <div class="qr-steps">설치 X · 로그인 X · 이름만 입력하고 글·사진 남기기</div>
+    </div>
+  </div>
+
+  <!-- PIN 모달 -->
+  <div id="pinModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="modal-card small">
+      <div class="modal-emoji">🔐</div>
+      <h2 id="pinTitle">호스트 모드</h2>
+      <p class="modal-desc">보드를 만들 때 정한 호스트 PIN을 입력해 주세요.</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (숫자 4~8자리)" autocomplete="off">
+      <div class="form-error hidden" id="pinError"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="pinCancel" type="button">취소</button>
+        <button class="btn primary" id="pinSubmit" type="button">호스트 모드 켜기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 모달 -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="composer-head">
+        <h2 id="settingsTitle">⚙️ 보드 설정</h2>
+        <button class="icon-btn" id="settingsClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="field"><label for="setTitle">보드 제목</label><input id="setTitle" type="text" maxlength="60"></div>
+      <div class="field"><label for="setDesc">설명</label><input id="setDesc" type="text" maxlength="200"></div>
+      <div class="field"><span class="field-label">배경 테마</span><div class="theme-pick" id="setThemePick" role="radiogroup" aria-label="배경 테마"></div></div>
+      <div class="field"><label for="setColumns">열(섹션) 이름 <small>쉼표로 구분 · 최대 5개</small></label><input id="setColumns" type="text" placeholder="아이디어, 질문, 공유"></div>
+      <div class="field"><label for="setNewPin">새 호스트 PIN <small>(바꿀 때만 입력)</small></label><input id="setNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="비워 두면 그대로" autocomplete="off"></div>
+      <div class="form-error hidden" id="settingsError" role="alert"></div>
+      <div class="composer-foot settings-foot">
+        <button class="btn danger ghost" id="btnDeleteBoard" type="button">🗑 보드 삭제</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="settingsCancel" type="button">취소</button>
+        <button class="btn primary" id="settingsSave" type="button">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사진 크게 보기 -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+    <button class="icon-btn lightbox-close" id="lightboxClose" type="button" aria-label="닫기">✕</button>
+    <img id="lightboxImg" alt="">
+  </div>
+
+  <!-- 확인 모달 -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card small">
+      <div class="modal-emoji" id="confirmEmoji">🗑</div>
+      <h2 id="confirmTitle">삭제할까요?</h2>
+      <p class="modal-desc" id="confirmDesc"></p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="confirmCancel" type="button">취소</button>
+        <button class="btn danger solid" id="confirmOk" type="button">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deletedOverlay" class="deleted-overlay hidden">
+    <div class="deleted-card">
+      <div class="modal-emoji">🗑</div>
+      <h2>이 보드는 삭제되었어요</h2>
+      <p>다른 보드를 만들거나 목록으로 돌아가세요.</p>
+      <a class="btn primary" href="/board">보드 목록으로</a>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"></script>
+<script>window.__BOOT__ = {{ boot|tojson }};</script>
+<script src="{{ url_for('static', filename='js/board.js') }}"></script>
+</body>
+</html>

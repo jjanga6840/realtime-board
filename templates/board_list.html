@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d5efc">
+  <title>📋 실시간 협업 보드</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/board.css') }}">
+</head>
+<body class="page-list">
+<div class="bl-shell">
+  <header class="bl-top">
+    <a class="bl-brand" href="/board"><span class="bl-logo">📋</span><span>실시간 협업 보드</span></a>
+  </header>
+
+  <section class="bl-hero">
+    <div class="bl-hero-badge">무료 3개 제한 없음 · 설치·로그인 없이 QR로 바로 참여</div>
+    <h1>우리 행사에 딱 맞는<br><em>실시간 협업 보드</em></h1>
+    <p>패들렛처럼 스티키노트에 글·사진을 붙이고 반응과 댓글로 소통하세요. 담벼락·열·타임라인 3가지 레이아웃을 실시간으로 바꾸고, 큰 QR 하나로 관객을 초대할 수 있어요.</p>
+    <ul class="bl-feats">
+      <li>🧱 3종 레이아웃</li>
+      <li>📷 사진 첨부</li>
+      <li>❤️ 반응·💬 댓글</li>
+      <li>📱 대형 QR 공유</li>
+      <li>🔐 호스트 PIN 관리</li>
+      <li>⬇️ JSON·CSV 내보내기</li>
+    </ul>
+  </section>
+
+  <section class="bl-create card-panel" id="createPanel">
+    <h2><span class="spark">✨</span> 새 보드 만들기</h2>
+    <form id="createForm" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="fTitle">보드 제목 <b>*</b></label>
+        <input id="fTitle" name="title" type="text" maxlength="60" placeholder="예: 🎉 2026 송년회 아이디어 월" required>
+      </div>
+      <div class="field">
+        <label for="fDesc">설명 <small>(선택 — 보드 상단에 표시돼요)</small></label>
+        <input id="fDesc" name="desc" type="text" maxlength="200" placeholder="예: 오늘 행사에서 가장 기억에 남은 순간을 남겨 주세요!">
+      </div>
+      <div class="field">
+        <span class="field-label">레이아웃</span>
+        <div class="pick-grid" id="layoutPick" role="radiogroup" aria-label="레이아웃"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">배경 테마</span>
+        <div class="theme-pick" id="themePick" role="radiogroup" aria-label="배경 테마"></div>
+      </div>
+      <div class="field">
+        <label for="fPin">호스트 PIN <b>*</b> <small>숫자 4~8자리</small></label>
+        <div class="pin-row">
+          <input id="fPin" name="pin" type="password" inputmode="numeric" maxlength="8" placeholder="예: 2468" required>
+          <button type="button" class="btn ghost" id="pinEye" aria-label="PIN 보기">👁 보기</button>
+        </div>
+        <p class="field-hint">🔐 이 PIN을 아는 사람만 <b>호스트 모드</b>(글 고정·삭제·승인·작성 잠금·레이아웃 변경·전체 삭제·내보내기)를 쓸 수 있어요. 잊어버리면 찾을 수 없으니 꼭 기억해 주세요.</p>
+      </div>
+      <div class="form-error hidden" id="createError" role="alert"></div>
+      <button class="btn primary big create-submit" type="submit" id="createSubmit">보드 만들기 →</button>
+    </form>
+  </section>
+
+  <section class="bl-boards">
+    <div class="bl-boards-head">
+      <h2>만든 보드 <span class="count-pill" id="boardCount">0</span></h2>
+      <button class="btn ghost" id="refreshBoards" type="button">🔄 새로고침</button>
+    </div>
+    <div class="board-grid" id="boardGrid"><div class="empty-state">불러오는 중…</div></div>
+  </section>
+
+  <footer class="bl-foot">데이터는 서버 로컬 파일에 저장돼요. 무료 플랜(Railway)에서는 재시작·재배포 시 초기화될 수 있어요.</footer>
+</div>
+<div id="toast" class="toast"></div>
+<script>window.__BOOT__ = {{ boot|tojson }};</script>
+<script src="{{ url_for('static', filename='js/board_list.js') }}"></script>
+</body>
+</html>
